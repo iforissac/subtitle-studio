@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#F7F5F0" />
+  <title>專屬字幕工作室</title>
+  <style>
+    :root {
+      --bg: #F7F5F0;
+      --surface: #FFFFFF;
+      --soft: #F1EDE5;
+      --ink: #1F1E1C;
+      --muted: #767067;
+      --border: #E7E1D6;
+      --accent: #C85A43;
+      --ok: #2D7A56;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "PingFang TC", sans-serif;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px 22px;
+      box-shadow: 0 12px 36px rgba(31, 30, 28, 0.07);
+      text-align: center;
+    }
+    .badge {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: var(--ink);
+      color: #FAF6EE;
+      font-size: 26px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 14px;
+    }
+    h1 { margin: 0 0 8px; font-size: 20px; }
+    .status {
+      font-size: 14px;
+      color: var(--muted);
+      margin: 0 0 18px;
+      line-height: 1.6;
+    }
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-block;
+      text-decoration: none;
+      margin-top: 8px;
+    }
+    .btn-primary { background: var(--accent); color: #FFF; }
+    .btn-ghost { background: var(--soft); color: var(--ink); border: 1px solid var(--border); }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--soft);
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #B8B0A2; }
+    .dot.ok { background: var(--ok); }
+    .dot.cloud { background: #3B82F6; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="badge">字</div>
+    <h1 id="title">專屬字幕工作室</h1>
+    <div id="pill" class="pill"><span id="dot" class="dot"></span><span id="pillText">正在檢查連線狀態…</span></div>
+    <div id="spinner" class="spinner"></div>
+    <p id="status" class="status">正在優先連線高速本機引擎（約需 2 秒）…</p>
+    <div id="actions" class="hidden">
+      <button id="btnRetry" class="btn btn-primary" type="button">重新檢查連線</button>
+      <a id="btnMac" class="btn btn-ghost" href="#">直接前往高速本機</a>
+      <a id="btnCloud" class="btn btn-ghost hidden" href="#">切換至 24 小時雲端備援</a>
+    </div>
+  </main>
+
+  <script>
+    // ======= 設定區（建好 Hugging Face Space 後把網址填到 CLOUD_URL） =======
+    const MAC_URL = "https://magnify-durably-elitism.ngrok-free.dev";
+    const CLOUD_URL = ""; // 例："https://iforissac-subtitle-studio.hf.space"
+    // =====================================================================
+
+    const $ = (id) => document.getElementById(id);
+    $("btnMac").href = MAC_URL;
+    if (CLOUD_URL) {
+      $("btnCloud").href = CLOUD_URL;
+      $("btnCloud").classList.remove("hidden");
+    }
+
+    async function checkMacOnline() {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3000);
+      try {
+        const res = await fetch(`${MAC_URL}/api/health`, {
+          method: "GET",
+          headers: { "ngrok-skip-browser-warning": "1" },
+          signal: controller.signal,
+          cache: "no-store",
+        });
+        clearTimeout(timer);
+        if (!res.ok) return false;
+        const data = await res.json().catch(() => null);
+        return Boolean(data && data.ok);
+      } catch {
+        clearTimeout(timer);
+        return false;
+      }
+    }
+
+    async function route() {
+      $("spinner").classList.remove("hidden");
+      $("actions").classList.add("hidden");
+      $("dot").className = "dot";
+      $("pillText").textContent = "正在檢查連線狀態…";
+      $("status").textContent = "正在優先偵測高速本機電腦（約 2 秒）…";
+
+      const macUp = await checkMacOnline();
+      if (macUp) {
+        $("dot").className = "dot ok";
+        $("pillText").textContent = "高速本機在線 ⚡";
+        $("status").textContent = "偵測到電腦已開機，正在自動進入極速模式…";
+        setTimeout(() => { window.location.replace(MAC_URL); }, 450);
+        return;
+      }
+
+      if (CLOUD_URL) {
+        $("dot").className = "dot cloud";
+        $("pillText").textContent = "切換 24 小時雲端備援 ☁️";
+        $("status").textContent = "電腦目前關機或休眠中，正自動轉至雲端備援引擎（若久未使用，首次喚醒可能需要約 20 秒）…";
+        setTimeout(() => { window.location.replace(CLOUD_URL); }, 900);
+        return;
+      }
+
+      $("spinner").classList.add("hidden");
+      $("title").textContent = "☕ 工作室目前休息中";
+      $("pillText").textContent = "本機電腦尚未開機";
+      $("status").textContent = "字幕引擎目前跑在 Issac 的電腦上，等電腦開機（或敲他一下開電腦）再點下方重新檢查就能使用囉！";
+      $("actions").classList.remove("hidden");
+    }
+
+    $("btnRetry").addEventListener("click", route);
+    route();
+  </script>
+</body>
+</html>

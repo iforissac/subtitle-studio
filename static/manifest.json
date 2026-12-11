@@ -1,0 +1,8 @@
+{
+  "name": "專屬字幕工作室",
+  "short_name": "字幕工具",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F5F0",
+  "theme_color": "#F7F5F0"
+}

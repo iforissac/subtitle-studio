@@ -1,0 +1,6 @@
+# Never commit secrets or temporary job uploads
+.env
+jobs/
+__pycache__/
+*.pyc
+.DS_Store

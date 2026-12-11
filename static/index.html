@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#F7F5F0" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>專屬字幕工作室</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">字</div>
+        <div>
+          <h1>專屬字幕工作室</h1>
+          <p>粵語轉繁體書面語・一鍵燒進 MP4</p>
+        </div>
+      </div>
+      <button id="btnSettings" class="icon-btn hidden" title="設定">⚙️</button>
+    </header>
+
+    <!-- STEP 1: Upload & Options -->
+    <section id="stepUpload" class="card">
+      <div class="card-title">
+        <span>1. 選擇影片或音檔</span>
+        <span id="geminiBadge" class="badge-pill">檢查中…</span>
+      </div>
+
+      <label id="uploadBox" class="upload-box" for="fileInput">
+        <div class="upload-icon">🎬</div>
+        <div id="uploadMain" class="upload-main">點這裡從相簿選影片</div>
+        <div id="uploadSub" class="upload-sub">支援 MP4 / MOV / MP3（畫質無損、無浮水印）</div>
+      </label>
+      <input id="fileInput" type="file" accept="video/*,audio/*,.mp4,.mov,.mp3,.m4a" class="hidden" />
+
+      <div class="field">
+        <span class="field-label">字幕文字</span>
+        <div class="seg" data-group="target_script">
+          <button type="button" class="seg-btn active" data-val="trad">繁體書面中文</button>
+          <button type="button" class="seg-btn" data-val="simp">簡體書面中文</button>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-info">自動重點詞上色</div>
+          <div class="toggle-sub">自動替關鍵詞標記色塊（需設定免費 AI API）</div>
+        </div>
+        <label class="switch">
+          <input id="optHighlight" type="checkbox" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-info">加上英文字幕（雙語）</div>
+          <div class="toggle-sub">中文下方自動配自然英文翻譯</div>
+        </div>
+        <label class="switch">
+          <input id="optBilingual" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="refScript">參考讀稿（選填，有專有名詞可貼這裡）</label>
+        <textarea id="refScript" rows="2" placeholder="沒有稿也沒關係，直接留空就能自動聽打…"></textarea>
+      </div>
+
+      <div style="margin-top: 16px;">
+        <button id="btnStart" class="btn btn-primary" disabled>開始自動上字幕</button>
+      </div>
+
+      <div id="uploadProgressWrap" class="progress-wrap hidden">
+        <div id="uploadProgressText" style="font-size:13px;font-weight:600;">處理中…</div>
+        <div class="progress-bar-bg">
+          <div id="uploadProgressBar" class="progress-bar-fill"></div>
+        </div>
+      </div>
+      <div id="uploadError" class="error-box hidden"></div>
+    </section>
+
+    <!-- STEP 2: Style Preview & Cue Editor -->
+    <section id="stepEdit" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>2. 預覽畫面與字幕樣式</span>
+          <button id="btnRefreshPreview" class="mini-btn">重新預覽</button>
+        </div>
+
+        <div id="previewStage" class="preview-stage">
+          <div class="preview-hint">正在產生實機預覽畫面…</div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">字體風格</span>
+          <div id="styleGrid" class="style-grid"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">字幕位置</span>
+          <div class="seg" data-group="position">
+            <button type="button" class="seg-btn active" data-val="bottom">底部安全區</button>
+            <button type="button" class="seg-btn" data-val="center">畫面正中央</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">字體大小</span>
+          <div class="seg three" data-group="size_key">
+            <button type="button" class="seg-btn" data-val="sm">偏小</button>
+            <button type="button" class="seg-btn active" data-val="md">適中</button>
+            <button type="button" class="seg-btn" data-val="lg">較大</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">重點詞顏色（文字用 {詞語} 包起來即會變色）</span>
+          <div id="colorDots" class="color-dots"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>3. 確認或微調字幕</span>
+          <span id="cueCountBadge" class="badge-pill">0 條</span>
+        </div>
+        <div id="polishNote" class="note-box"></div>
+        <div id="cueList" class="cue-list"></div>
+
+        <div style="margin-top: 14px;">
+          <button id="btnBurn" class="btn btn-primary">一鍵燒進 MP4 影片</button>
+          <div class="btn-row">
+            <button id="btnSaveSrt" class="btn btn-ghost">只下載 .SRT</button>
+            <button id="btnBackUpload" class="btn btn-ghost">換一支影片</button>
+          </div>
+        </div>
+
+        <div id="burnProgressWrap" class="progress-wrap hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;">
+            <span id="burnProgressText">正在準備燒錄高畫質 MP4…</span>
+            <span id="burnProgressPct" style="color:var(--accent);font-variant-numeric:tabular-nums;">0%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div id="burnProgressBar" class="progress-bar-fill"></div>
+          </div>
+        </div>
+        <div id="editError" class="error-box hidden"></div>
+      </div>
+    </section>
+
+    <!-- STEP 3: Done & Download -->
+    <section id="stepDone" class="card hidden">
+      <div class="card-title">
+        <span>✨ 字幕版影片已完成！</span>
+        <span id="outSizeBadge" class="badge-pill ok"></span>
+      </div>
+
+      <div class="preview-stage">
+        <video id="doneVideo" controls playsinline></video>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <a id="linkDownloadMp4" class="btn btn-primary" download>儲存字幕版 MP4 到手機</a>
+        <div class="btn-row">
+          <a id="linkDownloadSrt" class="btn btn-ghost" download>下載 .SRT 字幕</a>
+          <button id="btnEditAgain" class="btn btn-ghost">回去微調字幕</button>
+        </div>
+        <button id="btnNewJob" class="btn btn-dark" style="margin-top: 10px;">處理下一支影片</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- PIN Lock Modal -->
+  <div id="pinOverlay" class="overlay hidden">
+    <div class="modal">
+      <h2>🔒 私人字幕工作室</h2>
+      <p>請輸入你們的通行密碼即可使用</p>
+      <input id="pinInput" type="password" inputmode="numeric" placeholder="輸入密碼" />
+      <div id="pinError" class="error-box hidden">密碼不正確</div>
+      <button id="btnPinSubmit" class="btn btn-primary" style="margin-top: 14px;">進入</button>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsOverlay" class="overlay hidden">
+    <div class="modal">
+      <h2>⚙️ 工具設定</h2>
+      <p>選擇香港直連的免費 AI API（如智譜 GLM 永久免費、Groq 或 OpenRouter），填入 API Key 即可自動把粵語口語潤飾成自然繁體書面語。</p>
+      <div class="field" style="margin-top: 0;">
+        <label class="field-label" for="selectProvider">AI 服務商</label>
+        <select id="selectProvider" style="width:100%;border:1px solid var(--border);border-radius:12px;padding:11px 12px;font-size:14px;background:#FCFBF9;color:var(--ink);"></select>
+      </div>
+      <div class="field">
+        <label class="field-label" for="inputApiKey">API Key</label>
+        <input id="inputApiKey" type="password" placeholder="貼上 API Key（留空則維持現狀）" />
+      </div>
+      <div class="field">
+        <label class="field-label" for="inputAccessPin">外網通行密碼（選填，留空則不鎖密碼）</label>
+        <input id="inputAccessPin" type="text" placeholder="例如 0520" />
+      </div>
+      <div id="settingsMsg" class="note-box hidden" style="margin-top: 12px;"></div>
+      <div class="btn-row" style="margin-top: 14px;">
+        <button id="btnSettingsClose" class="btn btn-ghost">關閉</button>
+        <button id="btnSettingsSave" class="btn btn-primary">儲存設定</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

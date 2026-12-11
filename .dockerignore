@@ -1,0 +1,7 @@
+.env
+jobs/
+__pycache__/
+*.pyc
+.git/
+docs/
+start.sh
